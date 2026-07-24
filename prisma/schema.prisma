@@ -1,0 +1,182 @@
+// Prisma schema mirroring lib/types.ts and lib/data/*.
+// The app currently reads from the in-memory seed data in lib/data so it runs
+// without external infrastructure. Point `DATABASE_URL` at a Postgres
+// instance, run `prisma migrate dev` + a seed script built from lib/data, and
+// swap the lib/data accessors for Prisma Client calls to go fully live.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum City {
+  Lagos
+  Owerri
+}
+
+enum PropertyCategory {
+  Residential
+  Commercial
+  Land
+}
+
+enum PropertyPurpose {
+  For_Sale
+  For_Rent
+  Short_Let
+}
+
+enum PropertyStatus {
+  Available
+  Sold
+  Rented
+  Under_Offer
+  Coming_Soon
+}
+
+enum InquiryType {
+  General
+  Property_Inquiry
+  Inspection_Booking
+  Investment
+}
+
+enum InquiryStatus {
+  New
+  Contacted
+  Closed
+}
+
+model Agent {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  name             String
+  title            String
+  photo            String
+  phone            String
+  whatsapp         String
+  email            String
+  bio              String
+  yearsExperience  Int
+  listingsClosed   Int
+  specialties      String[]
+  languages        String[]
+  regions          City[]
+  rating           Float
+  reviewsCount     Int
+  properties       Property[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Neighborhood {
+  slug                 String     @id
+  name                 String
+  city                 City
+  heroImage            String
+  gallery              String[]
+  description          String
+  lifestyle            String
+  nearbyAttractions    String[]
+  averagePrice         Float
+  rentalDemand         String
+  investmentPotential  String
+  lat                  Float
+  lng                  Float
+  properties           Property[]
+}
+
+model Property {
+  id                  String            @id @default(cuid())
+  slug                String            @unique
+  title               String
+  type                String
+  category            PropertyCategory
+  purpose             PropertyPurpose
+  status              PropertyStatus    @default(Available)
+  featured            Boolean           @default(false)
+  verified            Boolean           @default(false)
+  price               Float
+  rentPeriod          String?
+  city                City
+  neighborhoodSlug    String
+  neighborhood        Neighborhood      @relation(fields: [neighborhoodSlug], references: [slug])
+  address             String
+  lat                 Float
+  lng                 Float
+  bedrooms            Int               @default(0)
+  bathrooms           Int               @default(0)
+  parkingSpaces       Int               @default(0)
+  sizeSqm             Float             @default(0)
+  landSizeSqm         Float?
+  yearBuilt           Int?
+  description         String
+  highlights          String[]
+  amenities           String[]
+  images              Json
+  floorPlans          Json
+  videoTourUrl        String?
+  virtualTourUrl      String?
+  nearbyPlaces        Json
+  investmentScore     Int
+  estimatedRoiPercent Float
+  agentId             String
+  agent               Agent             @relation(fields: [agentId], references: [id])
+  availableFrom       DateTime
+  views               Int               @default(0)
+  inquiries           Inquiry[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([city, category, purpose])
+  @@index([featured])
+}
+
+model Testimonial {
+  id       String @id @default(cuid())
+  name     String
+  role     String
+  photo    String
+  quote    String
+  rating   Int
+  location City
+}
+
+model BlogPost {
+  slug            String   @id
+  title           String
+  excerpt         String
+  content         String[]
+  coverImage      String
+  author          String
+  authorPhoto     String
+  category        String
+  publishedAt     DateTime
+  readTimeMinutes Int
+}
+
+model Inquiry {
+  id         String        @id @default(cuid())
+  propertyId String?
+  property   Property?     @relation(fields: [propertyId], references: [id])
+  name       String
+  email      String
+  phone      String
+  message    String
+  type       InquiryType
+  status     InquiryStatus @default(New)
+  createdAt  DateTime      @default(now())
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  savedPropertyIds String[]
+  createdAt     DateTime @default(now())
+}
